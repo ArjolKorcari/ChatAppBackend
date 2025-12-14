@@ -1,5 +1,6 @@
 package com.chatApp.ChatApp.controller;
 
+import com.chatApp.ChatApp.common.Dto.ConversationListItem;
 import com.chatApp.ChatApp.models.Conversation;
 import com.chatApp.ChatApp.service.ConversationService;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,12 @@ public class ConversationController {
     public List<Conversation> getAllConversations() {
         return conversationService.getAllConversations();
     }
+
+    @GetMapping("/list/{userId}")
+    public List<ConversationListItem> getConversationList(@PathVariable Long userId) {
+        return conversationService.getConversationList(userId);
+    }
+
 
     @GetMapping("/{id}")
     public List<Conversation> getConversationById(@PathVariable String id) {

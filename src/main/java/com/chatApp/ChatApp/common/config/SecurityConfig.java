@@ -21,27 +21,29 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+
         http
-                .csrf(csrf -> csrf
-                        .ignoringRequestMatchers("/h2-console/**","conversations","messages/send", "/register", "/login", "/upload/voice")
-                )
-                .headers(headers -> headers
-                        .frameOptions(frameOptions -> frameOptions.disable()) // Enable H2 Console
-                )
-                .sessionManagement(session -> session
-                        .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
-                )
-                .authorizeHttpRequests(authorize -> authorize
+                .csrf(csrf -> csrf.disable())
+                .cors(cors -> cors.configure(http))
+                .headers(headers -> headers.frameOptions().disable())
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+
+                // ⬇️ Kjo është pjesa më e rëndësishme
+                .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/register",
                                 "/login",
-                                "messages/**",
-                                "conversations/**",
-                                "/upload/voice",
-                                "/h2-console/**"
+                                "/users",
+                                "/friends/**",
+                                "/h2-console/**",
+                                "/messages/**",
+                                "/conversations/**",
+                                "/upload/voice"
                         ).permitAll()
-                        .anyRequest().authenticated() // All other requests require authentication
+                        .anyRequest().authenticated()
                 )
+
+                // ⬇️ Sigurohu që JWT filtrohet vetëm PAS login/register
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

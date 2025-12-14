@@ -9,6 +9,8 @@ import org.springframework.stereotype.Service;
 import com.chatApp.ChatApp.models.User;
 import lombok.RequiredArgsConstructor;
 
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class UserService {
@@ -48,4 +50,17 @@ public class UserService {
                 saved.getPhoneNumber()
         );
     }
+
+    public List<UserResponse> getAllUsers() {
+        return userRepository.findAll().stream()
+                .map(u -> new UserResponse(
+                        u.getId(),
+                        u.getFirstName(),
+                        u.getLastName(),
+                        u.getEmail(),
+                        u.getPhoneNumber()
+                ))
+                .toList();
+    }
+
 }
