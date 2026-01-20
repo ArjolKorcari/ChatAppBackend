@@ -2,24 +2,28 @@ package com.chatApp.ChatApp.service;
 
 import com.chatApp.ChatApp.common.Dto.UserRegistrationRequest;
 import com.chatApp.ChatApp.common.Dto.UserResponse;
+import com.chatApp.ChatApp.models.User;
 import com.chatApp.ChatApp.repository.UserRepository;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import com.chatApp.ChatApp.models.User;
-import lombok.RequiredArgsConstructor;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class UserService {
 
     private final UserRepository userRepository;
-
     private final PasswordEncoder passwordEncoder;
+    private final EmailService emailService;
 
-    public UserResponse registerUser(UserRegistrationRequest request) {
+    /**
+     * STEP 1: Register user (email not verified yet)
+     */
+    public void registerUser(UserRegistrationRequest request) {
+
         if (userRepository.existsByEmail(request.email())) {
             throw new IllegalArgumentException("Email already exists");
         }
@@ -28,8 +32,7 @@ public class UserService {
             throw new IllegalArgumentException("Phone number already exists");
         }
 
-        String hashedPassword = passwordEncoder.encode(request.password());
-
+        String verificationCode = UUID.randomUUID().toString().substring(0, 6);
 
         User user = new User(
                 null,
@@ -37,8 +40,33 @@ public class UserService {
                 request.lastName(),
                 request.email(),
                 request.phoneNumber(),
-                hashedPassword // Optionally hash it
+                passwordEncoder.encode(request.password()),
+                false,
+                verificationCode
         );
+
+        userRepository.save(user);
+
+        emailService.sendVerificationEmail(
+                user.getEmail(),
+                verificationCode
+        );
+    }
+
+    /**
+     * STEP 2: Verify email
+     */
+    public UserResponse verifyEmail(String email, String code) {
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        if (!user.getVerificationCode().equals(code)) {
+            throw new IllegalArgumentException("Invalid verification code");
+        }
+
+        user.setEmailVerified(true);
+        user.setVerificationCode(null);
 
         User saved = userRepository.save(user);
 
@@ -51,16 +79,19 @@ public class UserService {
         );
     }
 
+    /**
+     * Get all users (only verified ones)
+     */
     public List<UserResponse> getAllUsers() {
         return userRepository.findAll().stream()
-                .map(u -> new UserResponse(
-                        u.getId(),
-                        u.getFirstName(),
-                        u.getLastName(),
-                        u.getEmail(),
-                        u.getPhoneNumber()
+                .filter(User::isEmailVerified)
+                .map(user -> new UserResponse(
+                        user.getId(),
+                        user.getFirstName(),
+                        user.getLastName(),
+                        user.getEmail(),
+                        user.getPhoneNumber()
                 ))
                 .toList();
     }
-
 }

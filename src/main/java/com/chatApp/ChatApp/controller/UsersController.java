@@ -6,32 +6,64 @@ import com.chatApp.ChatApp.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
 
 @RestController
 @RequiredArgsConstructor
+@RequestMapping("/api")
 public class UsersController {
 
     private final UserService userService;
 
+    /**
+     * STEP 1: Register user & send verification email
+     */
     @PostMapping("/register")
-    public ResponseEntity<?> registerUser(@Valid @RequestBody UserRegistrationRequest request) {
+    public ResponseEntity<?> registerUser(
+            @Valid @RequestBody UserRegistrationRequest request
+    ) {
         try {
-            UserResponse response = userService.registerUser(request);
-            return ResponseEntity.ok(response);
+            userService.registerUser(request);
+
+            return ResponseEntity.ok(
+                    Map.of(
+                            "message", "Registration successful. Please verify your email."
+                    )
+            );
+
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
+            return ResponseEntity.badRequest().body(
+                    Map.of("error", e.getMessage())
+            );
         }
     }
 
+    /**
+     * STEP 2: Verify email
+     */
+    @PostMapping("/verify-email")
+    public ResponseEntity<?> verifyEmail(
+            @RequestParam String email,
+            @RequestParam String code
+    ) {
+        try {
+            UserResponse response = userService.verifyEmail(email, code);
+            return ResponseEntity.ok(response);
+
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(
+                    Map.of("error", e.getMessage())
+            );
+        }
+    }
+
+    /**
+     * Get all users
+     */
     @GetMapping("/users")
     public ResponseEntity<?> getAllUsers() {
         return ResponseEntity.ok(userService.getAllUsers());
     }
-
 }
