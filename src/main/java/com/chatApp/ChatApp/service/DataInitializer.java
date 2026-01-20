@@ -67,7 +67,8 @@ public class DataInitializer implements CommandLineRunner {
                 UUID.randomUUID().toString().substring(0, 10), // unique phone
                 passwordEncoder.encode("12345678"),
                 true,   // emailVerified
-                null
+                null,   // verificationCode
+                null    // verificationCodeExpiresAt
         );
     }
 }

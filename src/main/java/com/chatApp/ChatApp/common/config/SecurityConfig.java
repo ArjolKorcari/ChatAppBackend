@@ -31,13 +31,14 @@ public class SecurityConfig {
                 // ⬇️ Kjo është pjesa më e rëndësishme
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
-                                "/register",
+                                "/api/register",
                                 "/login",
                                 "/users",
                                 "/friends/**",
                                 "/h2-console/**",
                                 "/messages/**",
                                 "/conversations/**",
+                                "/api/verify-email",
                                 "/upload/voice"
                         ).permitAll()
                         .anyRequest().authenticated()

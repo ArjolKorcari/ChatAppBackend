@@ -2,12 +2,14 @@ package com.chatApp.ChatApp.service;
 
 import com.chatApp.ChatApp.common.Dto.UserRegistrationRequest;
 import com.chatApp.ChatApp.common.Dto.UserResponse;
-import com.chatApp.ChatApp.models.User;
 import com.chatApp.ChatApp.repository.UserRepository;
-import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import com.chatApp.ChatApp.models.User;
+import lombok.RequiredArgsConstructor;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -19,9 +21,6 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
 
-    /**
-     * STEP 1: Register user (email not verified yet)
-     */
     public void registerUser(UserRegistrationRequest request) {
 
         if (userRepository.existsByEmail(request.email())) {
@@ -42,7 +41,8 @@ public class UserService {
                 request.phoneNumber(),
                 passwordEncoder.encode(request.password()),
                 false,
-                verificationCode
+                verificationCode,
+                LocalDateTime.now().plusMinutes(5) // ✅ EXPIRES IN 5 MINUTES
         );
 
         userRepository.save(user);
@@ -53,20 +53,28 @@ public class UserService {
         );
     }
 
-    /**
-     * STEP 2: Verify email
-     */
+
     public UserResponse verifyEmail(String email, String code) {
 
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
-        if (!user.getVerificationCode().equals(code)) {
+        if (user.isEmailVerified()) {
+            throw new IllegalStateException("Email already verified");
+        }
+
+        if (!code.equals(user.getVerificationCode())) {
             throw new IllegalArgumentException("Invalid verification code");
+        }
+
+        // ⏱️ CHECK EXPIRATION
+        if (user.getVerificationCodeExpiresAt().isBefore(LocalDateTime.now())) {
+            throw new IllegalStateException("Verification code has expired");
         }
 
         user.setEmailVerified(true);
         user.setVerificationCode(null);
+        user.setVerificationCodeExpiresAt(null);
 
         User saved = userRepository.save(user);
 
@@ -79,11 +87,10 @@ public class UserService {
         );
     }
 
-    /**
-     * Get all users (only verified ones)
-     */
+
     public List<UserResponse> getAllUsers() {
         return userRepository.findAll().stream()
+                // only include verified users
                 .filter(User::isEmailVerified)
                 .map(user -> new UserResponse(
                         user.getId(),
@@ -94,4 +101,6 @@ public class UserService {
                 ))
                 .toList();
     }
+
 }
+
