@@ -15,6 +15,7 @@ import java.time.Instant;
 public class Message {
 
     @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private String id;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -28,4 +29,7 @@ public class Message {
     private String content;
 
     private Instant timestamp;
+
+    private boolean seen = false;
+    private Instant seenAt;
 }

@@ -33,10 +33,11 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/register",
                                 "/login",
-                                "/users",
+                                "/api/users",
                                 "/friends/**",
                                 "/h2-console/**",
                                 "/messages/**",
+                                "/messages/seen",
                                 "/conversations/**",
                                 "/api/verify-email",
                                 "/upload/voice"

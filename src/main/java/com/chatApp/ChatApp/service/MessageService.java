@@ -45,7 +45,6 @@ public class MessageService {
         System.out.println("User name: "+user.getFirstName());
         System.out.println("Last name: "+user.getLastName());
         Message message = Message.builder()
-                .id(request.id())
                 .conversation(conversation)
                 .senderId(request.senderId())
                 .senderName(user.getFirstName())
@@ -60,7 +59,8 @@ public class MessageService {
                 savedMessage.getConversation().getId(),
                 savedMessage.getSenderId(),
                 savedMessage.getSenderName(),
-                savedMessage.getContent()
+                savedMessage.getContent(),
+                message.isSeen()
         );
 
         System.out.println("Message string object: "+ messageToShow.toString());
@@ -86,8 +86,26 @@ public class MessageService {
                         message.getConversation().getId(),
                         message.getSenderId(),
                         message.getSenderName(),
-                        message.getContent()
+                        message.getContent(),
+                        message.isSeen()
                 ))
                 .toList();
     }
+
+    public void markAsSeen(String conversationId, Long userId) {
+        List<Message> unseenMessages =
+                messageRepository.findUnseenMessages(
+                        conversationId,
+                        userId.toString()
+                );
+
+        for (Message msg : unseenMessages) {
+            msg.setSeen(true);
+            msg.setSeenAt(Instant.now());
+        }
+
+        messageRepository.saveAll(unseenMessages);
+    }
+
+
 }

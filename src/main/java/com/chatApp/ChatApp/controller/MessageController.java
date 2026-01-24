@@ -32,4 +32,13 @@ public class MessageController {
     public ResponseEntity<List<MessageResponse>> getMessages(@PathVariable String conversationId) {
         return ResponseEntity.ok(messageService.getMessagesByConversationId(conversationId));
     }
+
+    @PostMapping("/seen/{conversationId}/{userId}")
+    public void markMessagesAsSeen(
+            @PathVariable String conversationId,
+            @PathVariable Long userId
+    ) {
+        messageService.markAsSeen(conversationId, userId);
+    }
+
 }

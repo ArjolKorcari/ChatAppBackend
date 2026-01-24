@@ -6,7 +6,8 @@ public record MessageResponse(
         String conversationId,
         String senderId,
         String senderName,
-        String content
+        String content,
+        boolean seen
 ) {
     @Override
     public String toString() {
