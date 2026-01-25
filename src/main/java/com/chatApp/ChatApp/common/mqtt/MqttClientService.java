@@ -105,7 +105,7 @@ public class MqttClientService {
 
             MqttMessage message = new MqttMessage(messageContent.getBytes());
             message.setQos(1);
-            message.setRetained(true);
+            message.setRetained(false);
             mqttClient.publish(topic, message);
 
             System.out.println("ℹ️ [INFO] Message published to topic: " + topic);
